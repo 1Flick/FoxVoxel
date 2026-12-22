@@ -1,0 +1,9 @@
+{
+  "name": "foxvoxel-windows-tools",
+  "private": true,
+  "dependencies": {
+    "electron": "45.8.2",
+    "png-to-ico": "3.0.2",
+    "rcedit": "5.0.2"
+  }
+}

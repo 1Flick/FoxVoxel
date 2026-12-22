@@ -1,0 +1,23 @@
+{
+  "name": "foxvoxel",
+  "version": "1.2.1-fox.4",
+  "description": "Local webcam tracking for Minecraft skins and Custom Player Models with an OBS overlay.",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/check-poses.mjs && node scripts/check-relay.mjs && node scripts/check-face.mjs && node scripts/check-follow.mjs && node scripts/check-cape.mjs && node scripts/check-transparent.mjs && node scripts/check-cpm.mjs",
+    "models": "node scripts/get-models.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
+    "fflate": "0.8.4",
+    "lil-gui": "0.21.0",
+    "mediabunny": "1.66.8",
+    "three": "0.187.0",
+    "ws": "8.23.1"
+  },
+  "private": true,
+  "license": "MIT",
+  "productName": "FoxVoxel"
+}
