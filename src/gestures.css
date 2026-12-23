@@ -181,3 +181,6 @@
 #gest-panel .tracking-comparison .winner{font-weight:700;color:#234d13;margin-bottom:5px}
 #gest-panel .tracking-comparison progress{width:100%;accent-color:#4d8730}
 #gest-panel .tracking-comparison .stat{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:12px;font-variant-numeric:tabular-nums;border-top:1px solid #bbb;padding:3px 0}
+#gest-panel .tracking-comparison .stat strong{margin-left:auto;padding-left:6px}
+#gest-panel .tracking-comparison .stat span{flex-basis:100%;color:#444;font-size:11px}
+#gest-panel .tracking-comparison .stat.leader{background:#d2e8c3;color:#234d13;font-weight:700}

@@ -1,4 +1,4 @@
-FoxVoxel | Windows x64 | 1.2.1-fox.8
+FoxVoxel | Windows x64 | 1.2.1-fox.9
 
 Open FoxVoxel from the Start menu. To remove it, use Windows Settings > Apps.
 Load a PNG, .cpmproject or .cpmmodel file, or use the included fox. Start the webcam and calibrate.
@@ -8,7 +8,7 @@ Web updates apply on exit. Native updates need the installer. Settings are saved
 
 Release notices: LICENSE, LICENSES.chromium.html, resources/app/LICENSE, resources/app/LICENSE-CPM.txt.
 
-FoxVoxel 1.2.1-fox.8 | Windows x64
+FoxVoxel 1.2.1-fox.9 | Windows x64
 Abra o FoxVoxel pelo menu Iniciar. Para remover o aplicativo, use as Configurações do Windows.
 Feche o servidor do start.bat antes de iniciar. OBS: http://localhost:8417/overlay
 Na primeira abertura ao lado de Minecraft-VTuber-CPM, importa o estado e o fundo salvos.

@@ -1,5 +1,5 @@
 import {external,openFace} from './native-face.mjs';
-import {modes,saveMode,readMode,describe,testModes,recommend} from './tracking-bench.mjs';
+import {modes,saveMode,readMode,describe,testModes,leaders} from './tracking-bench.mjs';
 
 export function trackingPanel(app,folder,pt){
   const tr=app.tracker;
@@ -62,18 +62,27 @@ export function trackingPanel(app,folder,pt){
     row.textContent=text;row.className=css;note.append(row);return row;
   };
   function results(rows){
-    const best=recommend(rows);
+    const best=leaders(rows);
+    const number=new Intl.NumberFormat(pt?'pt-BR':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     note.replaceChildren();
-    if(best)line(word('Recomendado: ','Recommended: ')+name(best.id),'winner');
-    else line(word('Sem comparação suficiente. Mantenha o rosto visível e tente de novo.',
+    if(best.length){
+      const title=best.length===1?word('Recomendado: ','Recommended: '):word('Empate: ','Tie: ');
+      line(title+best.map(r=>name(r.id)).join(' / '),'winner');
+    }else line(word('Sem comparação suficiente. Mantenha o rosto visível e tente de novo.',
       'Not enough data. Keep your face in view and try again.'));
-    for(const {id,stats,error} of rows){
-      const text=stats?Math.round(stats.fps)+' fps · '+stats.cost.toFixed(1)+' ms · '+Math.round(100*stats.face)+'%':failure(id,error);
-      const row=line(name(id),'stat');
-      const values=document.createElement('span');values.textContent=text;row.append(values);
+    const rank=r=>Number.isFinite(r.stats?.score)?r.stats.score:-1;
+    for(const row of [...rows].sort((a,b)=>rank(b)-rank(a))){
+      const {id,stats,error}=row;
+      const item=line(name(id),best.includes(row)?'stat leader':'stat');
+      const score=document.createElement('strong');
+      score.textContent=rank(row)<0?'—':number.format(100*stats.score)+'/100';
+      const detail=document.createElement('span');
+      detail.textContent=rank(row)>=0?Math.round(stats.fps)+' fps · '+stats.cost.toFixed(1)+' ms · '+Math.round(100*stats.face)+'%':
+        error?failure(id,error):word('Sem amostras suficientes','Not enough samples');
+      item.append(score,detail);
     }
-    line(word('FPS do tracking · custo p90 · rosto detectado. Sua seleção não mudou.',
-      'Tracking FPS · p90 cost · face detected. Selection unchanged.'));
+    line(word('FPS · custo p90 · rosto detectado. A nota também considera a estabilidade e, se ativo, o corpo. Ranking sem arredondar. Sua seleção não mudou.',
+      'FPS · p90 cost · face detected. Scores also factor in stability and body detection when enabled. Ranked before rounding. Selection unchanged.'));
   }
   async function test(){
     if(job){job.abort();return}

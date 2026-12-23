@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {backend,quality,readMode,saveMode,describe,summary,recommend,testModes} from '../src/tracking-bench.mjs';
+import {backend,quality,readMode,saveMode,describe,summary,leaders,recommend,testModes} from '../src/tracking-bench.mjs';
 let saved;global.localStorage={getItem:()=>saved,setItem:(k,v)=>saved=v};
 assert.equal(readMode(),'classic');saveMode('cpu-lite');assert.equal(readMode(),'cpu-lite');saved='invalid';assert.equal(readMode(),'classic');
 assert.equal(backend('classic'),null);assert.equal(backend('gpu-lite'),'GPU');assert.equal(backend('cpu-full'),'CPU');
@@ -9,7 +9,19 @@ assert.equal(cfg.pose,null);assert.equal(cfg.hands,false);
 const measure=(cost,face=true)=>summary(Array.from({length:45},(_,i)=>({cost,face,body:true,gap:33,time:i*33})),30,true);
 assert.equal(measure(1,false).score,0);assert.equal(summary([],30,false),null);
 assert.equal(recommend([{id:'classic',stats:measure(32)}]),null);
-assert.equal(recommend([{id:'cpu-full',stats:measure(12)},{id:'classic',stats:measure(13)}]).id,'classic');
+assert.equal(recommend([{id:'cpu-full',stats:measure(12)},{id:'classic',stats:measure(13)}]).id,'cpu-full');
+const rows=['classic','cpu-lite','gpu-lite','cpu-full','gpu-full','osf','nvidia'].map((id,j)=>{
+  const fps=[30,19,30,17,30,30,30][j],cost=[16.2,58.2,13.4,62.5,15.1,14.2,14][j];
+  return {id,stats:summary(Array.from({length:61},(_,i)=>({time:i*1000/fps,cost,face:true,body:true,gap:1000/fps})),30,true)};
+});
+assert.equal(recommend(rows).id,'gpu-lite');
+assert.equal(recommend([...rows].reverse()).id,'gpu-lite');
+const a={id:'classic',stats:{score:.95}},b={id:'osf',stats:{score:.95}};
+assert.deepEqual(leaders([a,b]),[a,b]);assert.equal(recommend([b,a]),null);
+assert.equal(recommend([a,b,{id:'nvidia',stats:{score:.950001}}]).id,'nvidia');
+assert.equal(recommend([a,...rows.slice(1)]),a);
+assert.deepEqual(leaders([a,{stats:null},{stats:{score:0}},{stats:{score:Infinity}}]),[]);
+console.log('ok: unbiased scores, seven profiles, order, ties, full precision and insufficient data');
 assert.equal(recommend([{id:'gpu-lite',stats:measure(7)},{id:'classic',stats:measure(31)},{id:'cpu-lite',stats:measure(1,false)}]).id,'gpu-lite');
 const ctrl=new AbortController();
 let disposed=0,now=0;

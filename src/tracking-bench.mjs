@@ -37,13 +37,15 @@ export function summary(samples,target,body){
     .15*Math.max(0,1-cost/budget)+.11*Math.min(1,budget/Math.max(1,gap)))*(body ? .75+.25*pose : 1);
   return {fps,face,pose,cost,gap,score};
 }
-export function recommend(rows){
-  const valid=rows.filter(r=>r.stats?.score>0);
-  if(valid.length<2)return null;
+export function leaders(rows){
+  const valid=rows.filter(r=>Number.isFinite(r.stats?.score)&&r.stats.score>0);
+  if(valid.length<2)return [];
   const max=Math.max(...valid.map(r=>r.stats.score));
-  // In a close race prefer the default; never change the selection automatically.
-  return valid.find(r=>r.id==='classic'&&max-r.stats.score<=.03)||
-    valid.reduce((a,b)=>a.stats.score>=b.stats.score?a:b);
+  return valid.filter(r=>r.stats.score===max);
+}
+export function recommend(rows){
+  const best=leaders(rows);
+  return best.length===1?best[0]:null;
 }
 
 export const WARMUP_MS=5000;

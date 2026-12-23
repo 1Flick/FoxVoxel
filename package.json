@@ -1,6 +1,6 @@
 {
   "name": "foxvoxel",
-  "version": "1.2.1-fox.8",
+  "version": "1.2.1-fox.9",
   "description": "Local webcam tracking for Minecraft skins and Custom Player Models with an OBS overlay.",
   "main": "electron/main.cjs",
   "scripts": {
