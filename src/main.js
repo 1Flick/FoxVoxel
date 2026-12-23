@@ -1273,7 +1273,7 @@ class App {
 
 const app = new App();
 window.app = app;
-app.init().catch((e) => {
+app.init().then(()=>{ window.foxUpdates?.healthy().catch(console.warn); }).catch((e) => {
   console.error(e);
   // No WebGL (graphics driver broken or blocked) is the usual reason the page stops here: say what to do.
   const gl = /WebGL/i.test(e.message);

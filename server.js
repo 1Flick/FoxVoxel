@@ -18,7 +18,8 @@ const PORT = Number(process.env.PORT) || 8417;
 const shortcuts = require('./scripts/shortcuts.cjs');
 const desktop=!!process.versions.electron;
 const globalKeys=desktop||shortcuts.available&&(require.main===module||process.env.VTUBER_KEYS==='1');
-const CONFIG_JS = `export default ${JSON.stringify({ globalKeys,version: require('./package.json').version })};\n`;
+let web=null;
+const CONFIG_JS = () => `export default ${JSON.stringify({ globalKeys,version: web?.version || require('./package.json').version })};\n`;
 // Libraries the page loads from /vendor/... (served from node_modules).
 const VENDOR = ['fflate/esm/browser.js', 'three/', 'lil-gui/', '@mediapipe/tasks-vision/', 'mediabunny/dist/bundles/'];
 
@@ -235,7 +236,7 @@ const server = http.createServer((req, res) => {
     return serveFile(res, STATE_FILE, 'application/json');
   }
   if (urlPath === '/api/background') return handleBackground(req, res);
-  if (urlPath === '/config.js') return send(res, 200, CONFIG_JS, TYPES['.js']);
+  if (urlPath === '/config.js') return send(res, 200, CONFIG_JS(), TYPES['.js']);
   // Cape routes go online, so only our own pages may call them (not a link or <img> on another website).
   if (urlPath.startsWith('/api/cape') && req.headers['sec-fetch-site'] === 'cross-site') return send(res, 403, 'Forbidden');
   if (urlPath === '/api/capes') {
@@ -252,6 +253,11 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/' || urlPath === '/overlay' || urlPath === '/overlay/') urlPath = '/index.html';
   // Never serve stored data or dotfiles (.env holds your keys).
   if (urlPath.startsWith('/data/') || /\/\./.test(urlPath)) return send(res, 404, 'Not found');
+  if (web && (urlPath === '/index.html' || urlPath.startsWith('/src/'))) {
+    const asset = web.files.get(urlPath);
+    if (asset) return send(res, 200, asset, TYPES[path.extname(urlPath)] || 'application/octet-stream');
+    if (!['/src/capes.json','/src/FoxVoxel.ico'].includes(urlPath)) return send(res,404,'Not found');
+  }
   if (urlPath.startsWith('/vendor/')) {
     const rel = urlPath.slice('/vendor/'.length);
     if (!VENDOR.some((v) => rel.startsWith(v))) return send(res, 404, 'Not found');
@@ -343,4 +349,4 @@ const ready = new Promise((resolve, reject) => {
 
 if(globalKeys&&!desktop)shortcuts.install(events,toControl);
 server.on('close',()=>events.emit('stopKeys'));
-module.exports = { ready, PORT, events, toControl };
+module.exports = { ready, PORT, events, toControl, setWeb: bundle => { web = bundle; } };

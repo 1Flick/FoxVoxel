@@ -92,9 +92,12 @@ export function trackingPanel(app,folder,pt){
     line(word('Olhe para a câmera e mova a cabeça. As imagens não são salvas pelo teste.',
       'Look at the camera and move your head. The test does not save frames.'));
     try{
-      const rows=await testModes(tr,describe(app.settings),current.signal,(id,done,v,n)=>{
+      const rows=await testModes(tr,describe(app.settings),current.signal,(id,done,v,n,seconds)=>{
         if(signature()!==config)current.abort();
-        status.textContent=(done.length+1)+'/'+n+' · '+name(id);
+        const phase=seconds===null?word('Carregando…','Loading…'):seconds>0?
+          word('Estabilizando · ','Warming up · ')+seconds+' s':word('Medindo…','Measuring…');
+        const label=(done.length+1)+'/'+n+' · '+name(id)+' · '+phase;
+        if(status.textContent!==label)status.textContent=label;
         progress.value=(done.length*100+v)/n;
       });
       results(rows);

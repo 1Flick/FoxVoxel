@@ -395,22 +395,37 @@ export function buildGui(app) {
   const updater=window.foxUpdates;
   let fUpdate;
   if(updater){
-    fUpdate=gui.addFolder('Atualizações');
-    const info={enabled:true,status:'Consultando…',check:()=>updater.check().then(render).catch(failed)};
-    const auto=fUpdate.add(info,'enabled').name('Atualizar ao fechar').onChange(v=>updater.setEnabled(v).then(render).catch(failed));
-    const status=fUpdate.add(info,'status').name('Versão').disable();
-    const check=fUpdate.add(info,'check').name('Verificar agora');
-    const failed=()=>app.toast('Não foi possível consultar o atualizador.',true);
+    const word=(pt,en)=>lang==='pt-BR'?pt:en;
+    fUpdate=gui.addFolder(word('Atualizações','Updates'));
+    const info={enabled:true,status:'…',check:()=>updater.check().then(render).catch(failed)};
+    const auto=fUpdate.add(info,'enabled').name(word('Atualizar ao fechar','Update on exit')).onChange(v=>updater.setEnabled(v).then(render).catch(failed));
+    const status=fUpdate.add(info,'status').name(word('Versão','Version')).disable();
+    const meter=document.createElement('progress');
+    meter.max=100;
+    meter.setAttribute('aria-label',word('Progresso da atualização','Update progress'));
+    meter.style.cssText='width:calc(100% - 16px);height:12px;accent-color:#42daee;margin:3px 8px 5px';
+    meter.hidden=true;
+    fUpdate.$children.append(meter);
+    const check=fUpdate.add(info,'check').name(word('Verificar agora','Check now'));
+    const failed=()=>app.toast(word('Não foi possível consultar o atualizador.','Could not check for updates.'),true);
     function render(s){
-      const labels={idle:'Automática',off:'Desligada',portable:'Só na instalada',checking:'Verificando…',
-        current:'Atualizado',loading:'Baixando '+s.detail+'%',ready:'Pronta ao sair',error:'Falha na consulta'};
-      const notify=s.status==='ready'&&info.status!==labels.ready;
+      const labels={idle:word('Automática','Automatic'),off:word('Desligada','Off'),portable:word('Só na instalada','Installed app only'),
+        checking:word('Verificando…','Checking…'),current:word('Atualizado','Up to date'),
+        loading:word('Baixando ','Downloading ')+s.detail+'%',ready:word('Pronta ao sair','Ready on exit'),
+        rollback:word('Versão restaurada','Previous version restored'),desktop:word('Instalador necessário','Installer required'),
+        error:word('Falha na consulta','Check failed')};
+      const changed=info.status!==labels[s.status];
       info.enabled=s.installed&&s.enabled;info.status=labels[s.status];
       auto.disable(!s.installed).updateDisplay();
       status.name(s.current).updateDisplay();
-      status.domElement.title=s.status==='ready'?'Versão '+s.detail+' será instalada ao fechar o aplicativo.':info.status;
-      check.disable(!info.enabled||['checking','loading'].includes(s.status));
-      if(notify)app.toast('FoxVoxel '+s.detail+' pronto. A atualização será instalada ao fechar o aplicativo.');
+      meter.hidden=!['checking','loading','ready'].includes(s.status);
+      if(s.status==='checking')meter.removeAttribute('value');
+      else meter.value=s.status==='ready'?100:Number(s.detail)||0;
+      status.domElement.title=s.status==='ready'?'FoxVoxel '+s.detail:info.status;
+      check.disable(!info.enabled||['checking','loading','ready'].includes(s.status));
+      if(changed&&s.status==='ready')app.toast('FoxVoxel '+s.detail+word(' será aplicado ao sair.',' will be applied on exit.'));
+      if(changed&&s.status==='desktop')app.toast(word('Componentes do Windows mudaram. Baixe o instalador no itch.io.','Windows components changed. Get the installer on itch.io.'));
+      if(changed&&s.status==='rollback')app.toast(word('Atualização com falha. Versão anterior restaurada.','Update failed. Previous version restored.'),true);
     }
     updater.onState(render);
     updater.read().then(render).catch(failed);

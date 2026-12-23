@@ -20,23 +20,25 @@ function newer(next,current){
   for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]>b[i];
   return false;
 }
+const webName=v=>'FoxVoxel-Web-'+v+'.json.gz';
+const limit=12*1024*1024;
 function candidate(release,current){
   if(!release||release.draft!==false||release.prerelease!==false||!release.tag_name?.startsWith('v'))return null;
   const v=release.tag_name.slice(1);
   if(!newer(v,current))return null;
-  const name='FoxVoxel-Setup-'+v+'-x64.exe',url=download+'v'+v+'/'+name;
+  const name=webName(v),url=download+'v'+v+'/'+name;
   function asset(filename){
     const matches=release.assets.filter(a=>a.name===filename&&a.state==='uploaded');
     if(matches.length!==1)throw Error('Missing update asset');
     return matches[0];
   }
-  const exe=asset(name),sig=asset(name+'.sig');
-  if(exe.browser_download_url!==url||sig.browser_download_url!==url+'.sig'||sig.size!==384||
-    !Number.isSafeInteger(exe.size)||exe.size<1||exe.size>512*1024*1024||!/^sha256:[a-f0-9]{64}$/.test(exe.digest))throw Error('Invalid release metadata');
-  return {version:v,name,size:exe.size,hash:exe.digest.slice(7),url};
+  const assetFile=asset(name),sig=asset(name+'.sig');
+  if(assetFile.browser_download_url!==url||sig.browser_download_url!==url+'.sig'||sig.size!==384||
+    !Number.isSafeInteger(assetFile.size)||assetFile.size<1||assetFile.size>limit||!/^sha256:[a-f0-9]{64}$/.test(assetFile.digest))throw Error('Invalid release metadata');
+  return {version:v,name,size:assetFile.size,hash:assetFile.digest.slice(7),url};
 }
 function authentic(item,signature,publicKey=key){
-  const message=['FoxVoxel/windows-x64/v1',item.version,item.name,item.size,item.hash].join('|');
+  const message=['FoxVoxel/web/v1',item.version,item.name,item.size,item.hash].join('|');
   return verify('sha256',Buffer.from(message),publicKey,signature);
 }
 async function request(url,signal){
@@ -106,12 +108,5 @@ async function stage({current,cache,signal,get=request,publicKey=key,report=()=>
   if(process.platform==='win32')await fsp.writeFile(file+':Zone.Identifier','[ZoneTransfer]\r\nZoneId=3\r\nHostUrl='+item.url+'\r\n');
   return {file,item,sig};
 }
-async function launch(pending,current,open,publicKey=key){
-  if(!pending)return false;
-  const {file,item,sig}=pending;
-  if(!newer(item.version,current)||!authentic(item,sig,publicKey)||!await validFile(file,item))return false;
-  const err=await open(file);
-  if(err)throw Error('Unable to start the installer');
-  return true;
-}
-module.exports={parts,newer,candidate,authentic,validFile,stage,launch};
+// Transition only by authenticated web resource selection at shutdown.
+module.exports={parts,newer,candidate,authentic,validFile,stage,webName,limit};

@@ -1,5 +1,5 @@
 # Windows release workstation only. Private material never enters Git or the CI runner.
-param([string]$Installer, [switch]$Initialize)
+param([string]$Installer, [switch]$Initialize, [switch]$Web)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $public=Join-Path $root 'electron/update-key.pem'
@@ -25,10 +25,19 @@ try {
         return
     }
     if (((Get-Content $public -Raw).Replace("`r","").Trim()) -cne $pem.Replace("`r","").Trim()) { throw 'Release key mismatch' }
+    $domain='FoxVoxel/windows-x64/v1'
+    if ($Web) {
+        $domain='FoxVoxel/web/v1'
+        $name="FoxVoxel-Web-$version.json.gz"
+    }
     $exe=Get-Item -LiteralPath $Installer
-    if ($exe.Name -cne $name -or $exe.VersionInfo.ProductName -ne 'FoxVoxel' -or $exe.VersionInfo.ProductVersion -ne ($version -replace '-fox\.','.')) {throw 'Incorrect installer metadata'}
+    if ($Web) {
+        if ($exe.Name -cne $name -or $exe.Length -gt 12MB -or $exe.Length -eq 0) {throw 'Wrong web package'}
+    } else {
+        if ($exe.Name -cne $name -or $exe.VersionInfo.ProductName -ne 'FoxVoxel' -or $exe.VersionInfo.ProductVersion -ne ($version -replace '-fox\.','.')) {throw 'Incorrect installer metadata'}
+    }
     $hash=(Get-FileHash $exe.FullName).Hash.ToLowerInvariant()
-    $message="FoxVoxel/windows-x64/v1|$version|$name|$($exe.Length)|$hash"
+    $message="$domain|$version|$name|$($exe.Length)|$hash"
     $sig=$rsa.SignData([Text.Encoding]::UTF8.GetBytes($message),[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
     [IO.File]::WriteAllBytes($exe.FullName+'.sig',$sig)
     Write-Host "$name $hash"

@@ -1,8 +1,8 @@
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
-    <pe-file path="FoxVoxel-Setup-1.2.1-fox.7-x64.exe" product-name="FoxVoxel"
-             product-version="1.2.1.7" file-version="1.2.1.7" company-name="1Flick"
-             original-filename="FoxVoxel-Setup-1.2.1-fox.7-x64.exe">
+    <pe-file path="FoxVoxel-Setup-1.2.1-fox.8-x64.exe" product-name="FoxVoxel"
+             product-version="1.2.1.8" file-version="1.2.1.8" company-name="1Flick"
+             original-filename="FoxVoxel-Setup-1.2.1-fox.8-x64.exe">
       <authenticode-sign/>
     </pe-file>
   </zip-file>

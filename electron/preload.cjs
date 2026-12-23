@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('foxTracker',{
 });
 
 contextBridge.exposeInMainWorld('foxUpdates',{
+  healthy:()=>ipcRenderer.invoke('fox:update','healthy'),
   read:()=>ipcRenderer.invoke('fox:update','read'),
   setEnabled:value=>ipcRenderer.invoke('fox:update','toggle',value),
   check:()=>ipcRenderer.invoke('fox:update','check'),

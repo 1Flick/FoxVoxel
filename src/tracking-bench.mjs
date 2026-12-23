@@ -46,14 +46,18 @@ export function recommend(rows){
     valid.reduce((a,b)=>a.stats.score>=b.stats.score?a:b);
 }
 
+export const WARMUP_MS=5000;
 const pause=()=>new Promise(resolve=>setTimeout(resolve,25));
 export async function measure(tracker,candidate,signal,body,progress){
   const start=performance.now(),samples=[];
-  let last=0,warm=0;
+  let last=0,readyAt=null;
   if(tracker.trial)throw Error('Busy');
   const trial={candidate,frame(cost,face,pose){
     const time=performance.now();
-    if(++warm>4)samples.push({time,cost,face,body:pose,gap:last?time-last:0});
+    // Start settling only when this tracker actually produces its first result.
+    readyAt??=time+WARMUP_MS;
+    if(time-cost<readyAt)return; // also exclude an in-flight frame crossing the boundary
+    samples.push({time,cost,face,body:pose,gap:last?time-last:0});
     last=time;
   }};
   tracker.trial=trial;
@@ -62,9 +66,18 @@ export async function measure(tracker,candidate,signal,body,progress){
       await pause();
       if(signal.aborted||!tracker.running)throw Error('Cancelled');
       if(trial.error)throw trial.error;
-      const elapsed=samples.length?performance.now()-samples[0].time:0;
-      progress(Math.min(100,Math.round(elapsed/20)));
-      if(performance.now()-start>=12500||elapsed>=4000||samples.length>=12&&samples.at(-1).time-samples[0].time>=1650)break;
+      const now=performance.now();
+      if(readyAt===null){
+        if(now-start>=12500)throw Error('No frames');
+        continue;
+      }
+      if(now<readyAt){
+        progress(70*(1-(readyAt-now)/WARMUP_MS),Math.ceil((readyAt-now)/1000));
+        continue;
+      }
+      const elapsed=samples.length?now-samples[0].time:0;
+      progress(70+30*Math.min(1,elapsed/2000),0);
+      if(now-readyAt>=12500||elapsed>=4000||samples.length>=12&&samples.at(-1).time-samples[0].time>=2000)break;
     }
     return summary(samples,Math.max(1,Math.min(120,tracker.camFps||30)),body);
   }finally{if(tracker.trial===trial)tracker.trial=null}
@@ -78,7 +91,7 @@ export async function testModes(tracker,config,signal,notify){
   for(const id of list){
     check();
     let temp=null;
-    notify(id,rows,0,list.length);
+    notify(id,rows,0,list.length,null);
     await pause();
     try{
       check();
@@ -89,7 +102,7 @@ export async function testModes(tracker,config,signal,notify){
       const candidate=current?tracker:(temp=await tracker.prepare(id,config));
       check();
       if(!candidate.landmarker||config.pose&&!candidate.pose||config.hands&&!candidate.handTask)throw Error('Incomplete');
-      const stats=await measure(tracker,candidate,signal,!!config.pose,v=>notify(id,rows,v,list.length));
+      const stats=await measure(tracker,candidate,signal,!!config.pose,(v,seconds)=>notify(id,rows,v,list.length,seconds));
       check();
       rows.push({id,stats});
     }catch(e){check();console.warn("Tracker test",id,e.message);rows.push({id,stats:null,error:e.message})}

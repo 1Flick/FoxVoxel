@@ -30,6 +30,7 @@ async function main(){
    assert.equal(JSON.parse(fs.readFileSync(dir+'/package.json')).version,v);
    copy(dir,app+'/'+dir);
  }
+ copy('build/runtime-id.json',app+'/runtime-id.json');
  put(app+'/package.json',JSON.stringify({name:pkg.name,productName:pkg.productName,version,main:pkg.main,type:pkg.type},null,2));
  put(dest+'/LEIA-ME.txt',fs.readFileSync('installer/LEIA-ME.txt','utf8').replace(/1\.2\.1-fox\.\d+/g,version));
  await rcedit(path.resolve(dest+'/FoxVoxel.exe'),{

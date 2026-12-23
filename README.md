@@ -19,7 +19,7 @@ FoxVoxel turns a Minecraft skin or Custom Player Models avatar into a webcam-dri
 
 **Profundidade** is on by default and stored per avatar. Turn it off to use the original arm solver. **Completo** toggles body parts without overriding this preference.
 
-Standard Windows installations from 1.2.1-fox.5 check for [verified updates](docs/updates.md) and install on exit. Update from older versions manually once. Windows SmartScreen can still appear: Windows code signing is not yet approved.
+On Windows, fox.8 applies signed [web updates](docs/updates.md) on exit with startup recovery. Native upgrades, including the move from fox.7, still require the installer. Windows may show SmartScreen.
 
 ### Build on Windows x64
 

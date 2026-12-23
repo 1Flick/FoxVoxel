@@ -23,6 +23,7 @@ Run $seven @('x','-y','-bso0','build/nsis.7z','-obuild/nsis')
 if (!(Test-Path build/fox-engines)) {
     Run 'pwsh' @('-NoProfile','-File','tools/prepare-engines.ps1')
 }
+Run 'node.exe' @('tools/web-pack.cjs')
 Run 'node.exe' @('tools/assemble.cjs')
 $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath

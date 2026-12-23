@@ -40,7 +40,22 @@ if(!process.env.VTUBER_DATA&&!fs.existsSync(data)){
   }
 }
 process.env.VTUBER_DATA=data;
-const {ready,PORT,events,toControl}=require('../server.js');
+const {ready,PORT,events,toControl,setWeb}=require('../server.js');
+const updates=!preview&&app.isPackaged&&process.platform==='win32'&&!!process.env.LOCALAPPDATA;
+let store;
+if(updates){
+  const root=path.dirname(process.execPath);
+  if(root.toLowerCase()===path.join(process.env.LOCALAPPDATA,'Programs','FoxVoxel').toLowerCase()&&
+     fs.existsSync(path.join(root,'FoxVoxel.install'))){
+    try{
+      store=require('./web-store.cjs').openStore({
+        cache:path.join(process.env.LOCALAPPDATA,'FoxVoxel','Updates'),
+        base:app.getVersion(),runtime:require('../runtime-id.json')
+      });
+      setWeb(store.selected);
+    }catch(err){console.warn('Using installed FoxVoxel:',err.message)}
+  }
+}
 const origin='http://localhost:'+PORT;
 const local=url=>{try{return new URL(url).origin===origin;}catch{return false;}};
 let main,rows=[],paused=false,signature='';
@@ -87,13 +102,12 @@ Promise.all([app.whenReady(),ready]).then(async()=>{
   });
   s.setPermissionRequestHandler((wc,perm,cb,details)=>cb(local(details.requestingUrl||wc.getURL())&&['media','clipboard-sanitized-write','fullscreen'].includes(perm)));
   const hidden=app.commandLine.hasSwitch('start-minimized');
-  const updates=!preview&&app.isPackaged&&process.platform==='win32'&&!!process.env.LOCALAPPDATA;
   const desktopPrefs={...prefs,preload:path.join(__dirname,updates?'preload.cjs':'tracker-preload.cjs')};
   main=new BrowserWindow({width:1450,height:890,show:!hidden,title:preview?'FoxVoxel · Teste de tracking':'FoxVoxel',icon:path.join(__dirname,'../src/FoxVoxel.ico'),backgroundColor:'#1e2433',webPreferences:desktopPrefs});
   require('./nvidia-download.cjs').attach({main,ipcMain,origin,app,dialog,shell});
   require('./tracker-host.cjs').attach({main,app,ipcMain,origin,
     root:path.join(process.resourcesPath,'fox-engines')});
-  if(updates)require('./update-service.cjs')({app,ipcMain,shell,main,origin});
+  if(updates)require('./update-service.cjs')({app,ipcMain,main,origin,store});
   main.setMenuBarVisibility(false);
   main.removeMenu();
   main.on('closed',()=>app.quit());

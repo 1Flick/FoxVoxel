@@ -1,17 +1,18 @@
-FoxVoxel | Windows x64 | 1.2.1-fox.7
+FoxVoxel | Windows x64 | 1.2.1-fox.8
 
 Open FoxVoxel from the Start menu. To remove it, use Windows Settings > Apps.
 Load a PNG, .cpmproject or .cpmmodel file, or use the included fox. Start the webcam and calibrate.
 OBS Browser Source: http://localhost:8417/overlay
 Keep FoxVoxel open while streaming. Set your global shortcuts in Gestures.
-Your settings are saved separately from the program files.
+Web updates apply on exit. Native updates need the installer. Settings are saved separately from the program files.
 
 Release notices: LICENSE, LICENSES.chromium.html, resources/app/LICENSE, resources/app/LICENSE-CPM.txt.
 
-FoxVoxel 1.2.1-fox.7 | Windows x64
+FoxVoxel 1.2.1-fox.8 | Windows x64
 Abra o FoxVoxel pelo menu Iniciar. Para remover o aplicativo, use as Configurações do Windows.
 Feche o servidor do start.bat antes de iniciar. OBS: http://localhost:8417/overlay
 Na primeira abertura ao lado de Minecraft-VTuber-CPM, importa o estado e o fundo salvos.
+Atualizações da interface são aplicadas ao sair. Componentes nativos exigem o instalador.
 O perfil usa %APPDATA%\FoxVoxel ou a pasta anterior em upgrades. A skin inicial é a raposa do FoxVoxel. Nenhum modelo pessoal vem no ZIP.
 Menu > Gestos > teclado: use Ctrl+Alt+F9 ou selecione F13 a F24 e configure a mesma tecla no Stream Deck.
 A tecla verde está registrada. Deixe o VTuber aberto enquanto joga, mesmo minimizado.

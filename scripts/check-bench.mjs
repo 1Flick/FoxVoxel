@@ -20,7 +20,16 @@ const t={running:true,mode:'classic',stream:{},camFps:30,landmarker:{},prepare:a
 const timer=global.setTimeout,perf=global.performance;
 global.performance={now:()=>now};global.setTimeout=fn=>{now+=34;t.trial?.frame(t.trial.candidate===t?29:4,true,true);fn()};
 try{
- const rows=await testModes(t,cfg,ctrl.signal,()=>{});
+ const counts=new Map(),measured=new Set();
+ const rows=await testModes(t,cfg,ctrl.signal,(id,done,p,n,seconds)=>{
+   if(seconds===null)counts.set(id,{start:now,seq:new Set()});
+   else if(seconds>0)counts.get(id).seq.add(seconds);
+   else {assert(now-counts.get(id).start>=5000);measured.add(id)}
+ });
+ for(const id of ['classic','cpu-lite']){
+   assert.deepEqual([...counts.get(id).seq],[5,4,3,2,1]);assert(measured.has(id));
+ }
+ assert(!measured.has('gpu-lite'));
  assert.deepEqual(rows.map(x=>x.id),['classic','cpu-lite','gpu-lite','osf','nvidia']);assert.equal(rows[2].stats,null);
  assert.equal(recommend(rows).id,'cpu-lite');assert.equal(t.mode,'classic');assert.equal(disposed,1);assert.equal(t.trial,null);
  t.pose={};t.handTask={};
@@ -28,5 +37,17 @@ try{
  assert.equal(all.length,7);assert.equal(disposed,4);
  await assert.rejects(testModes(t,cfg,ctrl.signal,(id,r,v)=>{if(id==='cpu-lite'&&v>0)ctrl.abort()}),/Cancelled/);
  assert.equal(t.trial,null);assert.equal(disposed,5);
+ const {measure:sample}=await import('../src/tracking-bench.mjs');
+ const fake={running:true,camFps:30};
+ let tick=0;
+ global.setTimeout=fn=>{
+   tick++;now+=tick===2?2800:34;
+   const early=tick<=68;
+   fake.trial.frame(early?999:4,!early,!early);fn();
+ };
+ const stats=await sample(fake,fake,new AbortController().signal,true,()=>{});
+ assert.equal(stats.cost,4);assert.equal(stats.gap,34);assert.equal(stats.face,1);
+ assert.equal(stats.pose,1);assert.equal(fake.trial,null);
+ console.log('ok: 5s countdown per working mode, cold stall excluded, clean FPS/gap/p90/pose/face, warmup cancellation');
 }finally{global.setTimeout=timer;global.performance=perf}
 console.log('ok: tracking models, preference, no game, manual override, no face, GPU failure, cancellation, cleanup');
