@@ -1,5 +1,6 @@
 // Webcam + MediaPipe Face Landmarker -> raw head pose & expression values.
 import { FaceLandmarker, HandLandmarker, PoseLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+import {external,openFace,submitNative} from './native-face.mjs';
 import {backend,quality as modelQuality,readMode,saveMode} from './tracking-bench.mjs';
 import {response} from './motion-filter.mjs';
 import * as THREE from 'three';
@@ -63,6 +64,7 @@ export class FaceTracker {
     try{await this.loadFace()}
     catch(e){
       if(this.mode==='classic')throw e;
+      this.lastEngineError={id:this.mode,reason:e.message};
       this.mode='classic';saveMode(this.mode);
       await this.loadFace();
     }
@@ -95,9 +97,14 @@ export class FaceTracker {
     for(const key of ['landmarker','pose','handTask','poseQuality','mode'])this[key]=next[key];
     this.raw=this.landmarks=this.lastLandmarks=this.poseImage=this.poseWorld=null;
     this.hands=[];this.handAt=this._poseTick=0;
+    this._frames=0;this._fpsT=performance.now();
   }
 
   async loadFace(){
+    if(external(this.mode)){
+      this.landmarker=await openFace(this.mode);
+      return;
+    }
     const fileset=this.fileset;
     const opts = (path, delegate) => ({
       baseOptions: { modelAssetPath: path, delegate },
@@ -305,7 +312,9 @@ export class FaceTracker {
     const task=run?.candidate||this;
     let res;
     try{
-      res = task.landmarker.detectForVideo(frame, ts);
+      const native=task.landmarker.native;
+      if(native)submitNative(this,task,run,frame,ts);
+      else res=task.landmarker.detectForVideo(frame, ts);
       const tFace = performance.now();
       this._poseTick = (this._poseTick || 0) + 1;
       if (task.pose && this._poseTick >= this.bodyEvery) {
@@ -318,6 +327,7 @@ export class FaceTracker {
         if(run&&task!==this&&task.expectedHands&&!task.handTask)throw Error('Hand tracker lost');
         this.poseMs += (performance.now() - tFace - this.poseMs) * 0.1;
       }
+      if(native)return true;
       run?.frame(performance.now()-ts,!!res.facialTransformationMatrixes?.length,!!this.poseImage);
       this.faceMs += (tFace - ts - this.faceMs) * 0.1;
     }catch(e){

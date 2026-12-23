@@ -98,7 +98,8 @@ export function drawOverlay(canvas, frame, landmarks, { style, lost }) {
   ctx.lineJoin = ctx.lineCap = 'round';
   if (lost) ctx.setLineDash([6 * lw, 5 * lw]);
 
-  if (style === 'points') {
+  // A 68/126 point tracker does not have the MediaPipe 478-point topology.
+  if (style === 'points'||landmarks.length<468) {
     ctx.fillStyle = main;
     for (const p of landmarks) ctx.fillRect(p.x * w - lw / 2, p.y * h - lw / 2, lw * 1.2, lw * 1.2);
   } else if (style === 'contours') {

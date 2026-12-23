@@ -11,3 +11,8 @@ The project MIT license covers the FoxVoxel application code, not every file ins
 - NSIS and the Visual C++ toolchain build the Windows installer. Third-party code remains under its own terms. No other project's DLLs or executable files are submitted as signing targets.
 - FoxVoxel is an independent project, not an official Mojang or Microsoft product.
 
+
+## Optional desktop trackers
+OpenSeeFace CPU: https://github.com/emilianavt/OpenSeeFace (BSD-2-Clause).
+See resources/fox-engines/osf/LICENSE and Licenses; the embedded Python runtime and installed packages retain their license files under resources/fox-engines/python.
+The NVIDIA AR runtime is an external dependency, not included. NVIDIA and NVIDIA Broadcast are trademarks of NVIDIA Corporation.

@@ -21,11 +21,11 @@ const timer=global.setTimeout,perf=global.performance;
 global.performance={now:()=>now};global.setTimeout=fn=>{now+=34;t.trial?.frame(t.trial.candidate===t?29:4,true,true);fn()};
 try{
  const rows=await testModes(t,cfg,ctrl.signal,()=>{});
- assert.deepEqual(rows.map(x=>x.id),['classic','cpu-lite','gpu-lite']);assert.equal(rows[2].stats,null);
+ assert.deepEqual(rows.map(x=>x.id),['classic','cpu-lite','gpu-lite','osf','nvidia']);assert.equal(rows[2].stats,null);
  assert.equal(recommend(rows).id,'cpu-lite');assert.equal(t.mode,'classic');assert.equal(disposed,1);assert.equal(t.trial,null);
  t.pose={};t.handTask={};
  const all=await testModes(t,{pose:'full',hands:true},ctrl.signal,()=>{});
- assert.equal(all.length,5);assert.equal(disposed,4);
+ assert.equal(all.length,7);assert.equal(disposed,4);
  await assert.rejects(testModes(t,cfg,ctrl.signal,(id,r,v)=>{if(id==='cpu-lite'&&v>0)ctrl.abort()}),/Cancelled/);
  assert.equal(t.trial,null);assert.equal(disposed,5);
 }finally{global.setTimeout=timer;global.performance=perf}

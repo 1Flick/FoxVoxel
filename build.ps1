@@ -20,6 +20,9 @@ Fetch 'https://github.com/electron-userland/electron-builder-binaries/releases/d
 $seven = "$env:ProgramFiles\7-Zip\7z.exe"
 Run $seven @('x','-y','-bso0','build/runtime.zip','-obuild/runtime')
 Run $seven @('x','-y','-bso0','build/nsis.7z','-obuild/nsis')
+if (!(Test-Path build/fox-engines)) {
+    Run 'pwsh' @('-NoProfile','-File','tools/prepare-engines.ps1')
+}
 Run 'node.exe' @('tools/assemble.cjs')
 $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -39,4 +42,3 @@ foreach ($f in @($file,'build/payload/FoxVoxel.exe','installer/FoxControls.dll')
 }
 Run $seven @('t',$file)
 Get-FileHash $file | Format-List
-

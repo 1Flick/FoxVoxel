@@ -45,6 +45,11 @@ async function main(){
   '   VALUE "OriginalFilename", "FoxControls.dll\\0"','   VALUE "CompanyName", "1Flick\\0"',
   '  END',' END',' BLOCK "VarFileInfo"',' BEGIN','  VALUE "Translation", 0x0409, 1200',' END','END',''
  ].join('\r\n'));
+ // Keep the private worker code and Python libraries outside the static file server.
+ for(const file of ['python/python.exe','worker.py','nvface.py','osf/tracker.py','osf/LICENSE']){
+   if(!fs.existsSync('build/fox-engines/'+file))throw Error('Run tools/prepare-engines.ps1 before building');
+ }
+ copy('build/fox-engines',dest+'/resources/fox-engines');
  const files=[],dirs=[];
  for(const f of fs.readdirSync(dest,{recursive:true}).sort()){
    const updaterKey=f===path.join('resources','app','electron','update-key.pem');
@@ -57,4 +62,3 @@ async function main(){
  console.log('FoxVoxel',version,numeric,files.length,'files');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
-

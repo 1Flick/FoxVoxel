@@ -1,3 +1,7 @@
+# Optional desktop face trackers
+
+The local Windows preview can process the current webcam frame in an isolated OpenSeeFace or NVIDIA AR worker. It uses local process pipes, not a network connection. These workers do not save frames. No game, Steam account or VTube Studio process is required. A missing NVIDIA runtime is offered on explicit selection, never by the benchmark. Confirming a download connects to NVIDIA and saves its installer in Downloads. The app never launches it. Windows may contact certificate authorities to check its signature.
+
 # FoxVoxel desktop privacy
 
 This describes the Windows desktop build. FoxVoxel does not require a cloud account. Webcam frames, microphone input and tracking are processed on the device. Your selected local skins, CPM models, images, recordings, bindings and settings can contain personal information. Do not include them in bug reports unless you intend to share them.
@@ -8,4 +12,3 @@ This describes the Windows desktop build. FoxVoxel does not require a cloud acco
 * Your profile normally lives under %APPDATA%\FoxVoxel. Upgrades can reuse an earlier FlickVoxel or VTuber CPM profile or migrate data from the browser version. Local settings, recordings and exports can remain after uninstall. Back up anything you want to keep before clearing a profile or deleting exports.
 * On standard Windows installations the app checks the public 1Flick/FoxVoxel GitHub Releases feed on startup and every six hours, and downloads verified updates for installation on exit. Disable this in Sistema → Atualizações. GitHub receives normal HTTP request data such as IP and user agent, not your camera feed, recordings, profile or models. See [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 * Download hosts have independent privacy policies. Use the [project page](https://1flick.itch.io/foxvoxel) for support. Do not post recordings or private data publicly.
-

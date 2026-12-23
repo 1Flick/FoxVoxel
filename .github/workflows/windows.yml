@@ -17,6 +17,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Install dependency manager for the native trackers
+        run: python -m pip install uv==0.8.22
       - name: Build, check versions and test the installer archive
         shell: pwsh
         run: ./build.ps1

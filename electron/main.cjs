@@ -88,8 +88,11 @@ Promise.all([app.whenReady(),ready]).then(async()=>{
   s.setPermissionRequestHandler((wc,perm,cb,details)=>cb(local(details.requestingUrl||wc.getURL())&&['media','clipboard-sanitized-write','fullscreen'].includes(perm)));
   const hidden=app.commandLine.hasSwitch('start-minimized');
   const updates=!preview&&app.isPackaged&&process.platform==='win32'&&!!process.env.LOCALAPPDATA;
-  const desktopPrefs=updates?{...prefs,preload:path.join(__dirname,'preload.cjs')}:prefs;
+  const desktopPrefs={...prefs,preload:path.join(__dirname,updates?'preload.cjs':'tracker-preload.cjs')};
   main=new BrowserWindow({width:1450,height:890,show:!hidden,title:preview?'FoxVoxel · Teste de tracking':'FoxVoxel',icon:path.join(__dirname,'../src/FoxVoxel.ico'),backgroundColor:'#1e2433',webPreferences:desktopPrefs});
+  require('./nvidia-download.cjs').attach({main,ipcMain,origin,app,dialog,shell});
+  require('./tracker-host.cjs').attach({main,app,ipcMain,origin,
+    root:path.join(process.resourcesPath,'fox-engines')});
   if(updates)require('./update-service.cjs')({app,ipcMain,shell,main,origin});
   main.setMenuBarVisibility(false);
   main.removeMenu();

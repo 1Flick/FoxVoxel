@@ -1,6 +1,7 @@
 // A machine preference, never serialized into an avatar or sent to OBS.
+import {external} from './native-face.mjs';
 const KEY='foxvoxel.tracker.mode.v1';
-export const modes=['classic','cpu-lite','gpu-lite','cpu-full','gpu-full'];
+export const modes=['classic','cpu-lite','gpu-lite','cpu-full','gpu-full','osf','nvidia'];
 export function readMode(){
   try{const m=localStorage.getItem(KEY);if(modes.includes(m))return m}catch{}
   return 'classic';
@@ -10,7 +11,7 @@ export function saveMode(m){
 }
 export function backend(mode){
   if(!modes.includes(mode))throw Error('Unknown tracking mode');
-  return mode==='classic'?null:mode.split('-')[0].toUpperCase();
+  return mode==='classic'||external(mode)?null:mode.split('-')[0].toUpperCase();
 }
 export function quality(mode,requested){
   return requested&&backend(mode)?mode.split('-')[1]:requested;
@@ -72,7 +73,7 @@ export async function measure(tracker,candidate,signal,body,progress){
 export async function testModes(tracker,config,signal,notify){
   const stream=tracker.stream;
   const rows=[];
-  const list=config.pose?modes:modes.slice(0,3);
+  const list=config.pose?modes:modes.filter(id=>!id.endsWith("-full"));
   const check=()=>{if(signal.aborted||!stream||tracker.stream!==stream)throw Error('Cancelled')};
   for(const id of list){
     check();
@@ -81,6 +82,9 @@ export async function testModes(tracker,config,signal,notify){
     await pause();
     try{
       check();
+      if(external(id)&&!globalThis.foxTracker){
+        rows.push({id,stats:null,error:'DESKTOP'});continue;
+      }
       const current=id===tracker.mode;
       const candidate=current?tracker:(temp=await tracker.prepare(id,config));
       check();
@@ -88,7 +92,7 @@ export async function testModes(tracker,config,signal,notify){
       const stats=await measure(tracker,candidate,signal,!!config.pose,v=>notify(id,rows,v,list.length));
       check();
       rows.push({id,stats});
-    }catch(e){check();console.warn("Tracker test",id,e.message);rows.push({id,stats:null})}
+    }catch(e){check();console.warn("Tracker test",id,e.message);rows.push({id,stats:null,error:e.message})}
     finally{temp?.disposeTasks()}
   }
   check();
