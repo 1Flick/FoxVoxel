@@ -845,6 +845,7 @@ class App {
   // ---------------------------------------------------------------- webcam
   async toggleCamera() { if (this.tracker.running) this.stopCamera(); else this.startCamera(); }
   async startCamera() {
+    this.abortTrackerTest?.();
     if (this.camStarting) return false;
     this.camStarting = true;
     const first = !this.camWarm;
@@ -930,6 +931,7 @@ class App {
     this.reconnecting = false;
   }
   stopCamera() {
+    this.abortTrackerTest?.();
     this.tracker.stop();
     this.filter.reset();
     this.bodyTracking.legFilter.reset();
@@ -1021,7 +1023,7 @@ class App {
    * so visitors who never start the webcam don't download them.
    */
   loadTracker() {
-    this.trackerReady ||= this.tracker.init().then(() => this.applyArms()).catch((e) => {
+    this.trackerReady ||= this.tracker.init().then(() => {this.trackerModeChanged?.();return this.applyArms()}).catch((e) => {
       this.trackerReady = null;   // let the next Start webcam try again
       console.error(e);
       this.status(t('Face tracking failed to load: {error}', { error: e.message }), 'err');
@@ -1031,6 +1033,7 @@ class App {
   }
 
   async applyArms() {
+    this.abortTrackerTest?.();
     const a = this.settings.arms;
     const needBody = a.enabled || this.settings.tracking.torsoEnabled || this.settings.legs.enabled;
     if (!a.enabled) this.armFilter.reset();

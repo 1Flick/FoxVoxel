@@ -1,5 +1,6 @@
 // Settings panel (lil-gui). Every change writes into app.settings and calls back into the app.
 import GUI from 'lil-gui';
+import {trackingPanel} from './tracking-panel.mjs';
 import { hotkey, isGlobalKey } from './poses.js';
 import { t, LANGS, choice, lang, setLang } from './i18n.js';
 import {profile} from './cpm-motion.js';
@@ -17,6 +18,8 @@ export function buildGui(app) {
     .name(lang === 'en' ? 'Language' : t('Language')+' (Language)').onChange(v=>{app.save();setLang(v);});
 
   // ---- Inputs (webcam and microphone)
+  const fEngine=gui.addFolder(lang==='pt-BR'?'Modelo de tracking':'Tracking model');
+  const syncMode=trackingPanel(app,fEngine,lang==='pt-BR');
   const fIn = gui.addFolder(lang==='pt-BR'?'Webcam e prévia':t('Inputs'));
   const restartCam = () => { save(); if (app.tracker.running) app.startCamera(); };
   app.deviceCtrl = fIn.add(s.tracking, 'deviceId', app.camOptions || { [t('Default camera')]: '' }).name(t('Camera')).onChange(restartCam);
@@ -174,7 +177,7 @@ export function buildGui(app) {
   const reArms = () => { save(); app.applyArms(); };
   fArms.add(s.arms,'sensitivity',.2,2.5,.05).name('Sensibilidade dos braços').onChange(save);
   fArms.add(s.arms,'smoothing',0,.95,.01).name('Suavização dos braços').onChange(save);
-  fIn.add(s.arms, 'quality', { [t('Lite (fast)')]: 'lite', [t('Full (more accurate)')]: 'full' }).name(t('Body tracker')).onChange(reArms);
+  app.bodyQuality=fIn.add(s.arms, 'quality', { [t('Lite (fast)')]: 'lite', [t('Full (more accurate)')]: 'full' }).name(t('Body tracker')).onChange(reArms);
   fArms.add(s.arms, 'aim', { [t('Shoulder -> wrist')]: 'wrist', [t('Shoulder -> elbow')]: 'elbow' }).name(t('No elbows: arm points at')).onChange(save);
   fArms.add(s.arms, 'handTwist').name(t('Hand rotation twists arm')).onChange(save);
   fArms.add(s.arms, 'twistAmount', 0, 1.5, 0.05).name(t('Twist amount')).onChange(save);
@@ -184,6 +187,7 @@ export function buildGui(app) {
   app.refreshDepth=()=>palms.disable(s.arms.depthEnabled===false);
   app.refreshDepth();
   fArms.add(s.arms,'screenLock',0,1,.01).name('Seguir prévia 2D').onChange(save);
+  syncMode();
   fIn.add(s.arms, 'minVisibility', 0.2, 0.95, 0.01).name('Visibilidade mínima').onChange(save);
   fTorso.add(s.tracking, 'lean', 0, 3, 0.05).name('Inclinação do torso').onChange(save);
   fTorso.add(s.tracking, 'bodyFollow', 0, 0.8, 0.01).name('Seguir cabeça se perder ombros').onChange(save);
@@ -459,6 +463,7 @@ export function buildGui(app) {
   // Every section starts closed.
   for (const f of gui.foldersRecursive()) f.close();
   fSkin.open();
+  fEngine.open();
   // Use the same eligibility rules for browsing, searching and clearing a search.
   const onlyPNG=new Set([width,hairEdit,resetPNG,fFace,fCape,pngWinks,...fModel.controllers.filter(c=>
     ['transparent','outerStyle','outerThickness','hair','hairAmount'].includes(c.property))]);
@@ -470,7 +475,7 @@ export function buildGui(app) {
   };
   addSearch(gui, {
     Avatar: [fSkin, fModel, fCape, fFace, fTag, fPoses, fEmo, fAnim],
-    Captura: [fTrack, fArms, fTorso, fLegs, fIn, fMic, fRec],
+    Captura: [fEngine, fTrack, fArms, fTorso, fLegs, fIn, fMic, fRec],
     Cena: [fCams, fScene, fLight],
     Sistema: [fUpdate, fObs, fPerf, fA11y, fPre].filter(Boolean),
   }, app, available, updateMode);

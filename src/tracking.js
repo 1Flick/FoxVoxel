@@ -1,5 +1,6 @@
 // Webcam + MediaPipe Face Landmarker -> raw head pose & expression values.
 import { FaceLandmarker, HandLandmarker, PoseLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+import {backend,quality as modelQuality,readMode,saveMode} from './tracking-bench.mjs';
 import {response} from './motion-filter.mjs';
 import * as THREE from 'three';
 
@@ -31,6 +32,7 @@ async function shareWasm(fileset) {
 export class FaceTracker {
   constructor(video) {
     this.video = video;
+    this.mode = 'classic';
     this.landmarker = null;
     this.stream = null;
     this.lastVideoTime = -1;
@@ -56,7 +58,47 @@ export class FaceTracker {
   }
 
   async init() {
-    const fileset = (this.fileset = await shareWasm(await FilesetResolver.forVisionTasks(WASM)));
+    this.fileset=await shareWasm(await FilesetResolver.forVisionTasks(WASM));
+    this.mode=readMode();
+    try{await this.loadFace()}
+    catch(e){
+      if(this.mode==='classic')throw e;
+      this.mode='classic';saveMode(this.mode);
+      await this.loadFace();
+    }
+  }
+
+  async prepare(mode,config) {
+    const next=new FaceTracker(this.video);
+    next.fileset=this.fileset;
+    next.mode=mode;next.expectedHands=config.hands;
+    try {
+      await next.loadFace();
+      await next.setPose(config.pose);
+      await next.setHands(config.hands);
+      if(config.hands&&!next.handTask)throw Error('Hand tracker unavailable');
+      return next;
+    }catch(e){next.disposeTasks();throw e}
+  }
+
+  disposeTasks(){
+    this.handRequest=this.poseRequest=null;
+    for(const key of ['landmarker','pose','handTask']){
+      try{this[key]?.close()}catch{}
+      this[key]=null;
+    }
+    this.poseQuality=null;
+  }
+
+  adopt(next){
+    this.disposeTasks();
+    for(const key of ['landmarker','pose','handTask','poseQuality','mode'])this[key]=next[key];
+    this.raw=this.landmarks=this.lastLandmarks=this.poseImage=this.poseWorld=null;
+    this.hands=[];this.handAt=this._poseTick=0;
+  }
+
+  async loadFace(){
+    const fileset=this.fileset;
     const opts = (path, delegate) => ({
       baseOptions: { modelAssetPath: path, delegate },
       runningMode: 'VIDEO',
@@ -68,6 +110,11 @@ export class FaceTracker {
       outputFacialTransformationMatrixes: true,
     });
     const model = FACE_MODEL;
+    const forced=backend(this.mode);
+    if(forced){
+      this.landmarker=await FaceLandmarker.createFromOptions(fileset,opts(model,forced));
+      return;
+    }
     try {
       this.landmarker = await FaceLandmarker.createFromOptions(fileset, opts(model, 'GPU'));
     } catch (e) {
@@ -94,9 +141,10 @@ export class FaceTracker {
     });
     let task;
     try{
-      try{task=await create('GPU');}
+      try{task=await create(backend(this.mode)||'GPU');}
       catch(e){
         if(token!==this.handRequest)return;
+        if(backend(this.mode))throw e;
         task=await create('CPU');
       }
       if(token===this.handRequest)this.handTask=task;
@@ -124,6 +172,7 @@ export class FaceTracker {
 
   /** Turn body/arm tracking on (quality: 'lite' | 'full') or off (null). */
   async setPose(quality) {
+    quality=modelQuality(this.mode,quality);
     if (quality === this.poseQuality) return;
     const request=this.poseRequest={};
     this.pose?.close();
@@ -141,9 +190,10 @@ export class FaceTracker {
       minTrackingConfidence: 0.5,
     });
     let pose;
-    try { pose = await PoseLandmarker.createFromOptions(this.fileset, opts('GPU')); }
+    try { pose = await PoseLandmarker.createFromOptions(this.fileset, opts(backend(this.mode)||'GPU')); }
     catch (e) {
       if(request!==this.poseRequest)return;
+      if(backend(this.mode)){this.poseQuality=null;throw e}
       console.warn('Pose GPU delegate failed, using CPU',e);
       try {pose=await PoseLandmarker.createFromOptions(this.fileset,opts('CPU'));}
       catch(err){
@@ -251,18 +301,29 @@ export class FaceTracker {
     // outline always lines up with what was tracked (phones can lay out or rotate the <video>
     // element differently from the frames it delivers).
     const frame = this.copyFrame(v);
-    const res = this.landmarker.detectForVideo(frame, ts);
-    const tFace = performance.now();
-    this._poseTick = (this._poseTick || 0) + 1;
-    if (this.pose && this._poseTick >= this.bodyEvery) {
-      this._poseTick = 0;
-      const pr = this.pose.detectForVideo(frame, ts);
-      this.poseImage = pr.landmarks?.[0] ?? null;
-      this.poseWorld = pr.worldLandmarks?.[0] ?? null;
-      if(this.poseImage)this.detectHands(frame,ts);else this.hands=[];
-      this.poseMs += (performance.now() - tFace - this.poseMs) * 0.1;
+    const run=this.trial;
+    const task=run?.candidate||this;
+    let res;
+    try{
+      res = task.landmarker.detectForVideo(frame, ts);
+      const tFace = performance.now();
+      this._poseTick = (this._poseTick || 0) + 1;
+      if (task.pose && this._poseTick >= this.bodyEvery) {
+        this._poseTick = 0;
+        const pr = task.pose.detectForVideo(frame, ts);
+        this.poseImage = pr.landmarks?.[0] ?? null;
+        this.poseWorld = pr.worldLandmarks?.[0] ?? null;
+        if(this.poseImage)task.detectHands(frame,ts);else task.hands=[];
+        this.hands=task.hands;
+        if(run&&task!==this&&task.expectedHands&&!task.handTask)throw Error('Hand tracker lost');
+        this.poseMs += (performance.now() - tFace - this.poseMs) * 0.1;
+      }
+      run?.frame(performance.now()-ts,!!res.facialTransformationMatrixes?.length,!!this.poseImage);
+      this.faceMs += (tFace - ts - this.faceMs) * 0.1;
+    }catch(e){
+      if(!run)throw e;
+      run.error=e;this.trial=null;return false;
     }
-    this.faceMs += (tFace - ts - this.faceMs) * 0.1;
     this._frames++;
     const now = performance.now();
     if (now - this._fpsT > 1000) { this.fps = (this._frames * 1000) / (now - this._fpsT); this._frames = 0; this._fpsT = now; }
