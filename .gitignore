@@ -9,6 +9,7 @@ data/
 *.p12
 *.key
 *.pem
+!electron/update-key.pem
 *.cpmmodel
 *.cpmproject
 installer/version.nsh
@@ -17,3 +18,5 @@ installer/*.dll
 installer/*.obj
 installer/*.lib
 installer/*.exp
+/FoxControls.lib
+/FoxControls.exp

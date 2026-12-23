@@ -138,7 +138,9 @@
 #gest-panel .tracking-parts{border:2px solid #6a6968;margin:3px 0 8px;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#adadad}
 #gest-panel legend{margin-left:2px;background:#c8c8c8;padding:0 6px;text-transform:uppercase;font-size:13px;letter-spacing:1px}
 #gest-panel .tracking-parts label{display:flex;align-items:center;gap:9px;cursor:pointer;background:#858486;color:#fff;text-shadow:1px 1px #111;border:var(--frame);box-shadow:var(--raised);padding:6px 9px}
-#gest-panel .tracking-parts label:last-of-type{grid-column:1/-1;justify-content:center}
+#gest-panel .tracking-parts label:last-of-type{justify-content:center}
+#gest-panel .tracking-parts label:has([data-track=depth]){gap:6px;padding-inline:6px;font-size:13px}
+#gest-panel .tracking-parts input{flex-shrink:0}
 #gest-panel .track-help{grid-column:1/-1;text-align:center;padding:2px;font-size:12px;color:#252528}
 #gest-panel .tracking-parts label:has(:checked){background:var(--grass)}
 #gest-panel .tracking-parts label:has(:indeterminate){background:#695132}

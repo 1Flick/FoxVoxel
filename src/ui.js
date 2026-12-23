@@ -180,7 +180,9 @@ export function buildGui(app) {
   fArms.add(s.arms, 'twistAmount', 0, 1.5, 0.05).name(t('Twist amount')).onChange(save);
   fArms.add(s.arms, 'twistOffset', -180, 180, 5).name(t('Hand twist offset (°)')).onChange(save);
   fArms.add(s.arms, 'depth', 0, 1.5, 0.05).name(lang==='pt-BR'?'Alcance em profundidade':t('Forward/back reach')).onChange(save);
-  fArms.add(s.arms,'handDepth').name('Detectar mão próxima').onChange(reArms);
+  const palms=fArms.add(s.arms,'handDepth').name('Detectar mão próxima').onChange(reArms);
+  app.refreshDepth=()=>palms.disable(s.arms.depthEnabled===false);
+  app.refreshDepth();
   fArms.add(s.arms,'screenLock',0,1,.01).name('Seguir prévia 2D').onChange(save);
   fIn.add(s.arms, 'minVisibility', 0.2, 0.95, 0.01).name('Visibilidade mínima').onChange(save);
   fTorso.add(s.tracking, 'lean', 0, 3, 0.05).name('Inclinação do torso').onChange(save);
@@ -386,6 +388,29 @@ export function buildGui(app) {
   fPerf.add(s.perf, 'fpsCap', 30, 240, 5).name(t('Max render FPS')).onChange(perf);
   fPerf.add(s.perf, 'shadowSize', { [t('Low (512)')]: 512, [t('Medium (1024)')]: 1024, [t('High (2048)')]: 2048, [t('Ultra (4096)')]: 4096 }).name(t('Shadow quality')).onChange(relight);
   fPerf.close();
+  const updater=window.foxUpdates;
+  let fUpdate;
+  if(updater){
+    fUpdate=gui.addFolder('Atualizações');
+    const info={enabled:true,status:'Consultando…',check:()=>updater.check().then(render).catch(failed)};
+    const auto=fUpdate.add(info,'enabled').name('Atualizar ao fechar').onChange(v=>updater.setEnabled(v).then(render).catch(failed));
+    const status=fUpdate.add(info,'status').name('Versão').disable();
+    const check=fUpdate.add(info,'check').name('Verificar agora');
+    const failed=()=>app.toast('Não foi possível consultar o atualizador.',true);
+    function render(s){
+      const labels={idle:'Automática',off:'Desligada',portable:'Só na instalada',checking:'Verificando…',
+        current:'Atualizado',loading:'Baixando '+s.detail+'%',ready:'Pronta ao sair',error:'Falha na consulta'};
+      const notify=s.status==='ready'&&info.status!==labels.ready;
+      info.enabled=s.installed&&s.enabled;info.status=labels[s.status];
+      auto.disable(!s.installed).updateDisplay();
+      status.name(s.current).updateDisplay();
+      status.domElement.title=s.status==='ready'?'Versão '+s.detail+' será instalada ao fechar o aplicativo.':info.status;
+      check.disable(!info.enabled||['checking','loading'].includes(s.status));
+      if(notify)app.toast('FoxVoxel '+s.detail+' pronto. A atualização será instalada ao fechar o aplicativo.');
+    }
+    updater.onState(render);
+    updater.read().then(render).catch(failed);
+  }
 
   // ---- OBS
   const fObs = gui.addFolder(t('OBS (Browser Source)'));
@@ -447,7 +472,7 @@ export function buildGui(app) {
     Avatar: [fSkin, fModel, fCape, fFace, fTag, fPoses, fEmo, fAnim],
     Captura: [fTrack, fArms, fTorso, fLegs, fIn, fMic, fRec],
     Cena: [fCams, fScene, fLight],
-    Sistema: [fObs, fPerf, fA11y, fPre],
+    Sistema: [fUpdate, fObs, fPerf, fA11y, fPre].filter(Boolean),
   }, app, available, updateMode);
   return gui;
 }

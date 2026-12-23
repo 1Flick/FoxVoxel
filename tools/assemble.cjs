@@ -31,7 +31,7 @@ async function main(){
    copy(dir,app+'/'+dir);
  }
  put(app+'/package.json',JSON.stringify({name:pkg.name,productName:pkg.productName,version,main:pkg.main,type:pkg.type},null,2));
- put(dest+'/LEIA-ME.txt',fs.readFileSync('installer/LEIA-ME.txt','utf8').replaceAll('1.2.1-fox.4',version));
+ put(dest+'/LEIA-ME.txt',fs.readFileSync('installer/LEIA-ME.txt','utf8').replace(/1\.2\.1-fox\.\d+/g,version));
  await rcedit(path.resolve(dest+'/FoxVoxel.exe'),{
    icon:path.resolve('src/FoxVoxel.ico'),'file-version':numeric,'product-version':numeric,
    'version-string':{ProductName:'FoxVoxel',FileDescription:'FoxVoxel',InternalName:'FoxVoxel',OriginalFilename:'FoxVoxel.exe',CompanyName:'1Flick',ProductVersion:numeric}
@@ -47,7 +47,9 @@ async function main(){
  ].join('\r\n'));
  const files=[],dirs=[];
  for(const f of fs.readdirSync(dest,{recursive:true}).sort()){
-   if(/["$\r\n]|(?:^|\\)(?:\.git|\.env|userdata)(?:\\|$)|\.(?:cpmmodel|cpmproject|pfx|pem|key|log)$/i.test(f))throw Error('Unexpected file: '+f);
+   const updaterKey=f===path.join('resources','app','electron','update-key.pem');
+   if(updaterKey)assert.match(fs.readFileSync(path.join(dest,f),'utf8'),/^-----BEGIN PUBLIC KEY-----[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----\s*$/);
+   if(!updaterKey&&/["$\r\n]|(?:^|\\)(?:\.git|\.env|userdata)(?:\\|$)|\.(?:cpmmodel|cpmproject|pfx|pem|key|log)$/i.test(f))throw Error('Unexpected file: '+f);
    (fs.statSync(path.join(dest,f)).isDirectory()?dirs:files).push(f);
  }
  const lines=files.map(n=>'Delete "$INSTDIR\\'+n+'"').concat(dirs.sort((a,b)=>b.length-a.length).map(n=>'RMDir "$INSTDIR\\'+n+'"'));

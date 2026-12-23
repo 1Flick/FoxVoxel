@@ -41,6 +41,7 @@ VIAddVersionKey "LegalCopyright" "FoxVoxel | 1Flick and contributors. See includ
 !define MUI_FINISHPAGE_TITLE "$(FoxReady)"
 !define MUI_FINISHPAGE_TEXT "$(FoxNext)"
 !define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdating
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW FoxWelcomeStyle
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW FoxProgress
@@ -50,6 +51,7 @@ VIAddVersionKey "LegalCopyright" "FoxVoxel | 1Flick and contributors. See includ
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(DesktopLink)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION AddDesktop
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdating
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW FoxFinishStyle
 !insertmacro MUI_PAGE_FINISH
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.FoxConfirm
@@ -73,12 +75,31 @@ LangString InvalidFolder ${LANG_PORTUGUESEBR} "A pasta de destino contém outros
 LangString Used ${LANG_ENGLISH} "Close FoxVoxel and try again."
 LangString Used ${LANG_PORTUGUESEBR} "Feche o FoxVoxel e tente novamente."
 Var LocalOnly
+Var Updating
+Function SkipIfUpdating
+  StrCmp $Updating 1 0 +2
+  Abort
+FunctionEnd
 Function .onInit
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "FoxVoxel requires Windows x64." /SD IDOK
     Abort
   ${EndIf}
   StrCpy $LocalOnly 0
+  StrCpy $Updating 0
+  ; Only the app-managed update cache and an existing standard installation qualify.
+  ; Launches from Downloads and custom installations keep the full wizard.
+  StrCmp $EXEDIR "$LOCALAPPDATA\FoxVoxel\Updates\${VERSION}" 0 ordinary
+  StrCmp $EXEFILE "FoxVoxel-Setup-${VERSION}-x64.exe" 0 ordinary
+  StrCmp $INSTDIR "$LOCALAPPDATA\Programs\FoxVoxel" 0 ordinary
+  IfFileExists "$INSTDIR\FoxVoxel.install" 0 ordinary
+  IfFileExists "$INSTDIR\FoxVoxel.exe" 0 ordinary
+  SetRegView 64
+  ReadRegStr $1 HKCU "${KEY}" "InstallLocation"
+  StrCmp $1 "$INSTDIR" 0 ordinary
+  StrCpy $Updating 1
+  SetAutoClose true
+  ordinary:
   ${GetParameters} $0
   ClearErrors
   ${GetOptions} $0 "/NOINTEGRATION" $1
@@ -112,6 +133,19 @@ Section "FoxVoxel"
   MessageBox MB_ICONSTOP "$(InvalidFolder)" /SD IDOK
   Abort
   ready:
+  StrCmp $Updating 1 0 normalcheck
+  StrCpy $2 60
+  waitForApp:
+    ClearErrors
+    FileOpen $1 "$INSTDIR\FoxVoxel.exe" a
+    IfErrors stillBusy
+    FileClose $1
+    Goto normalcheck
+  stillBusy:
+    Sleep 250
+    IntOp $2 $2 - 1
+    IntCmp $2 0 normalcheck normalcheck waitForApp
+  normalcheck:
   !insertmacro CheckRunning
   SetOverwrite on
   SetOutPath "$INSTDIR"

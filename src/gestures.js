@@ -65,7 +65,7 @@ export function gestureMenu(app){
     const b=btn(nav,'',t,()=>{tab=id;render();});b.dataset.tab=id;icon(b,sym);tabs.set(id,b);
   }
   const body=el(panel,'div','gest-body'),general=el(panel,'div','settings-body'),foot=el(panel,'footer');
-  const updateParts=trackingControls(general,app);
+  const updateParts=app.updateParts=trackingControls(general,app);
   general.append(app.gui.domElement);
   const note=el(foot,'span');note.setAttribute('aria-live','polite');
   const deck=el(foot,'select');deck.id='gesture-deck';deck.hidden=true;
@@ -406,7 +406,7 @@ function facePanel(body,look,part,app,render,syncGui,preview){
   el(body,'p','tip',native&&!(eyes?m.pupils.size:m.lips.size)&&(!app.cpm.surface||!s.cpmMotion.paint)?'Sem canal automático. Escolha um estilo acima.':hint);
 }
 
-// The master checkbox is derived; only the four independent switches persist.
+// Full body changes body parts, not the per-avatar choice of arm solver.
 function trackingControls(parent,app){
   const group=el(parent,'fieldset','tracking-parts');
   el(group,'legend','','Rastreamento');
@@ -419,8 +419,10 @@ function trackingControls(parent,app){
   ];
   const inputs=new Map();
   const needsBody=()=>arms.enabled||tracking.torsoEnabled||legs.enabled;
-  for(const [id,title,obj,key] of [...channels,['all','Completo']]){
+  for(const [id,title,obj,key] of [...channels,['depth','Profundidade',arms,'depthEnabled'],['all','Completo']]){
     const label=el(group,'label');
+    if(id==='depth')label.title='Braços: use a palma e o pulso para detectar a mão à frente. Desative para usar o rastreamento clássico.';
+    if(id==='all')label.title='Ativar ou desativar as quatro partes do corpo sem alterar a profundidade.';
     const input=el(label,'input');input.type='checkbox';input.dataset.track=id;
     el(label,'span','',title);inputs.set(id,input);
     input.onchange=()=>{
@@ -429,7 +431,7 @@ function trackingControls(parent,app){
       else obj[key]=input.checked;
       if(!arms.enabled)app.armFilter.reset();
       if(!legs.enabled)app.bodyTracking.legFilter.reset();
-      if(before!==needsBody()||wasArms!==arms.enabled)app.applyArms();
+      if(id==='depth'||before!==needsBody()||wasArms!==arms.enabled)app.applyArms();
       update();app.save();
     };
   }
@@ -441,6 +443,8 @@ function trackingControls(parent,app){
       const input=inputs.get(id);input.checked=!!owner[key];
       if(input.checked)count++;
     }
+    inputs.get('depth').checked=arms.depthEnabled!==false;
+    app.refreshDepth?.();
     const all=inputs.get('all');all.checked=count===channels.length;
     all.indeterminate=!!count&&!all.checked;
   }

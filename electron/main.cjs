@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,session,globalShortcut,dialog}=require('electron');
+const {app,BrowserWindow,session,globalShortcut,dialog,ipcMain,shell}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const {bindings}=require('../scripts/shortcuts.cjs');
 // Preserve existing installs, including IndexedDB recordings, without copying personal data into builds.
@@ -78,7 +78,10 @@ Promise.all([app.whenReady(),ready]).then(async()=>{
   });
   s.setPermissionRequestHandler((wc,perm,cb,details)=>cb(local(details.requestingUrl||wc.getURL())&&['media','clipboard-sanitized-write','fullscreen'].includes(perm)));
   const hidden=app.commandLine.hasSwitch('start-minimized');
-  main=new BrowserWindow({width:1450,height:890,show:!hidden,title:'FoxVoxel',icon:path.join(__dirname,'../src/FoxVoxel.ico'),backgroundColor:'#1e2433',webPreferences:prefs});
+  const updates=app.isPackaged&&process.platform==='win32'&&!!process.env.LOCALAPPDATA;
+  const desktopPrefs=updates?{...prefs,preload:path.join(__dirname,'preload.cjs')}:prefs;
+  main=new BrowserWindow({width:1450,height:890,show:!hidden,title:'FoxVoxel',icon:path.join(__dirname,'../src/FoxVoxel.ico'),backgroundColor:'#1e2433',webPreferences:desktopPrefs});
+  if(updates)require('./update-service.cjs')({app,ipcMain,shell,main,origin});
   main.setMenuBarVisibility(false);
   main.removeMenu();
   main.on('closed',()=>app.quit());

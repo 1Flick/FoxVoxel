@@ -15,6 +15,12 @@ FoxVoxel turns a Minecraft skin or Custom Player Models avatar into a webcam-dri
 
 **Português:** [Baixe o instalador](https://1flick.itch.io/foxvoxel), abra a raposinha ou carregue a sua skin, ligue a câmera e calibre. No OBS, crie uma fonte Navegador com o endereço acima.
 
+### Tracking and updates
+
+**Profundidade** is on by default and stored per avatar. Turn it off to use the original arm solver. **Completo** toggles body parts without overriding this preference.
+
+Standard Windows installations from 1.2.1-fox.5 check for [verified updates](docs/updates.md) and install on exit. Update from older versions manually once. Windows SmartScreen can still appear: Windows code signing is not yet approved.
+
 ### Build on Windows x64
 
 Use a clean checkout, PowerShell 7, Node.js 24 or 26 with npm, Visual Studio 2022 C++ build tools (x86/x64 + Windows SDK) and 7-Zip installed in Program Files. Run:

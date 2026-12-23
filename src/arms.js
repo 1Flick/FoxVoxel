@@ -36,16 +36,16 @@ const perpTo = (v, axis, out) => { out.copy(v).addScaledVector(axis, -v.dot(axis
 
 // Keep the projected shoulder/elbow/wrist directions from the video rather
 // than trusting a monocular depth estimate when it contradicts the preview.
-function lockSegment(v, a, b, aspect, mirror, strength) {
+function lockSegment(v, a, b, aspect, mirror, strength, enhanced) {
   const x=(b.x-a.x)*aspect*(mirror?-1:1), y=a.y-b.y;
   const len=Math.hypot(x,y);
-  if (!Number.isFinite(len))return;
+  if (!Number.isFinite(len)||(!enhanced&&(len<.015||!strength)))return;
   const k=smoothstep(.015,.115,len)*strength;
   const angle=Math.atan2(v.y,v.x),diff=Math.atan2(y,x)-angle;
   const target=angle+k*Math.atan2(Math.sin(diff),Math.cos(diff));
   // Constrain only azimuth. Preserve forward Z at the default depth of .6,
   // even with 100% preview alignment. Dampen ambiguous backward estimates.
-  const z=v.z>0 ? v.z/Math.sqrt(.36+.64*v.z*v.z) : v.z*(1-.68*k);
+  const z=enhanced&&v.z>0 ? v.z/Math.sqrt(.36+.64*v.z*v.z) : v.z*(1-.68*k);
   const radius=Math.sqrt(Math.max(0,1-z*z));
   v.set(radius*Math.cos(target),radius*Math.sin(target),z);
 }
@@ -78,7 +78,11 @@ export class ArmFilter {
   /** image: normalised landmarks (for visibility), world: 3D landmarks in metres. */
   update(image, world, settings, dt, aspect=4/3, hands=null) {
     const s = settings.arms, mirror = settings.tracking.mirror, elbows = settings.model.elbows;
-    const resolveDepth=s.enabled&&s.depth>0&&(elbows||s.aim==='wrist');
+    // The original solver used damped Z too. Keep its depth slider and 2D lock intact.
+    const enhanced=s.depthEnabled!==false;
+    if(this.enhanced!==undefined&&this.enhanced!==enhanced)this.reset();
+    this.enhanced=enhanced;
+    const resolveDepth=enhanced&&s.enabled&&s.depth>0&&(elbows||s.aim==='wrist');
     const palms=resolveDepth&&s.handDepth?matchPalms(image,world,hands,aspect,s.minVisibility):null;
     const offsetDeg = THREE.MathUtils.degToRad(s.twistOffset || 0);
     // MediaPipe world space: x right (in the image), y down, z away from camera.
@@ -139,12 +143,12 @@ export class ArmFilter {
             _u.subVectors(E, S); _f.subVectors(W, E);
             _u.normalize(); _f.normalize();
             const k=THREE.MathUtils.clamp(s.screenLock ?? .9,0,1);
-            lockSegment(_u,image[src.shoulder],image[src.elbow],aspect,mirror,k);
-            lockSegment(_f,image[src.elbow],image[src.wrist],aspect,mirror,k);
+            lockSegment(_u,image[src.shoulder],image[src.elbow],aspect,mirror,k,enhanced);
+            lockSegment(_f,image[src.elbow],image[src.wrist],aspect,mirror,k,enhanced);
             // A raised hand in front of the camera can be estimated behind the
             // shoulder. Keep the forearm clear of the head in this ambiguous pose.
             const lift=smoothstep(.02,.22,image[src.shoulder].y-image[src.wrist].y)*k;
-            if(lift>0&&s.depth>0){
+            if(lift>0&&(!enhanced||s.depth>0)){
               _f.z+=lift*Math.max(0,.4-_f.z); _f.normalize();
               _u.z+=lift*Math.max(0,.08-_u.z); _u.normalize();
             }
@@ -188,7 +192,7 @@ export class ArmFilter {
           if(tracked){
             _f.subVectors(s.aim === 'elbow' ? E : W, S);
             _f.normalize();
-            lockSegment(_f,image[src.shoulder],image[needEnd],aspect,mirror,s.screenLock ?? .9);
+            lockSegment(_f,image[src.shoulder],image[needEnd],aspect,mirror,s.screenLock ?? .9,enhanced);
           }else _f.copy(DOWN);
           if(reach)applyReach(reach,null,_f,mirror,s.depth,mix);
           _qU.setFromUnitVectors(DOWN, _f);

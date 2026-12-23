@@ -97,6 +97,7 @@ export const DEFAULTS = () => ({
     enabled: true, sensitivity: 1,
     quality: 'lite',         // lite | full (more accurate, slower)
     aim: 'wrist',            // without elbows: wrist | elbow, what the whole block arm points at
+    depthEnabled: true,
     handDepth: true,
     screenLock: 0.9,
     depth: 0.6,              // how much forward/back reach to use (depth is the noisiest axis)
@@ -203,7 +204,11 @@ function upgrade(saved) {
   const bank=s.trackingProfiles;
   if(!bank?.seed?.tracking || !bank?.entries || typeof bank.entries!=='object' || Array.isArray(bank.entries))s.trackingProfiles=null;
   if(s.trackingProfiles?.seed?.tracking)s.trackingProfiles.seed.tracking.tiltAmount??=1;
-  if(s.trackingProfiles?.seed?.arms)s.trackingProfiles.seed.arms.handDepth??=true;
+  if(s.trackingProfiles){
+    const arms=s.trackingProfiles.seed.arms??={};
+    arms.handDepth??=true;
+    arms.depthEnabled??=true;
+  }
   if (old && 'enabled' in old && !('useEyes' in old)) s.face.rig.useEyes = s.face.rig.useMouth = !!old.enabled;
   // The old default was saved as false even before a blink option was touched.
   if (!saved?.tracking?.winkVersion) s.tracking.winks = true;

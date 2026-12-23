@@ -1,7 +1,8 @@
 # Code signing policy
 
-**Status: unsigned.** FoxVoxel is preparing an application to the SignPath Foundation. No certificate or endorsement has been granted. The current itch.io installer is not digitally signed.
+**Windows Authenticode status: unsigned.** FoxVoxel is preparing an application to the SignPath Foundation. No certificate or endorsement has been granted. The current itch.io installer is not digitally signed.
 
+* The updater uses a separate detached signature for release integrity. It is not an Authenticode certificate and cannot establish Windows publisher reputation. See [update policy](docs/updates.md).
 * Project maintainer, committer, reviewer and designated release approver: [1Flick](https://github.com/1Flick). Outside changes require maintainer review. Repository and signing accounts must use MFA before participation.
 * Only builds from reviewed source in the maintained GitHub repository are eligible. The default workflow builds an unsigned package. It never publishes a release or sends a signing request.
 * If approved, signing will require manual review of the commit, workflow run, pinned dependencies, component notices, test results, version and installer metadata. The proposed signing target is the FoxVoxel NSIS installer only, not Electron or third-party binaries.

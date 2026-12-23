@@ -792,7 +792,7 @@ class App {
     this.applyScene(); this.save(); this.refreshGui();
     this.toast(t('Background image removed'));
   }
-  refreshGui() { for (const c of this.gui?.controllersRecursive() ?? []) c.updateDisplay(); }
+  refreshGui() { this.updateParts?.(); for (const c of this.gui?.controllersRecursive() ?? []) c.updateDisplay(); }
 
   /** Dropped/picked image: a skin if it has skin dimensions, otherwise a background. */
   async loadImageFile(file) {
@@ -1038,8 +1038,9 @@ class App {
     try {
       if (needBody && this.tracker.poseQuality !== a.quality) this.status(`Carregando rastreamento corporal (${a.quality})…`, 'warn');
       await this.tracker.setPose(needBody ? a.quality : null);
-      await this.tracker.setHands(a.enabled&&a.handDepth);
-      if(a.enabled&&a.handDepth&&!this.tracker.handTask&&!this.tracker.handRequest)
+      const useHands=()=>a.enabled&&a.depthEnabled!==false&&a.handDepth;
+      await this.tracker.setHands(useHands());
+      if(useHands()&&!this.tracker.handTask&&!this.tracker.handRequest)
         this.toast('Detector de mãos indisponível. Usando a profundidade do pulso.',true);
       if (!this.tracker.running) this.status('Ready. Press Start webcam at the top.', 'warn');
     } catch (e) {

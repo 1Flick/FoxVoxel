@@ -4,7 +4,7 @@ const fields = {
   tracking: ['headEnabled','torsoEnabled','headSensitivity','tiltAmount','smoothing','torsoSensitivity',
     'torsoSmoothing','mirror','pitchInvert','bodyFollow','lean','blinkThreshold','winks',
     'autoBlink','detectBlinks','maxSpeed','returnAfter','neutral','adaptive'],
-  arms: ['enabled','sensitivity','quality','aim','screenLock','handDepth','depth','handTwist',
+  arms: ['enabled','sensitivity','quality','aim','screenLock','depthEnabled','handDepth','depth','handTwist',
     'twistAmount','twistOffset','smoothing','minVisibility'],
   legs: ['enabled','sensitivity','smoothing'],
   perf: ['bodyEvery'],
